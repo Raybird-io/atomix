@@ -98,13 +98,12 @@ build $target_image=image_name $tag=default_tag:
 
     set -euox pipefail
 
-    # atomix: which image to build. VARIANT=cosmic (default) or umbriel.
-    # The base image for each lives in build_files/variants/<variant>.base,
-    # and the newest stable Fedora is looked up for that base.
-    VARIANT="${VARIANT:-cosmic}"
-    BASE_IMAGE="$(cat "build_files/variants/${VARIANT}.base")"
+    # atomix: the image name picks its files: build_files/images/<image>.sh and .base
+    #   just build atomix         -> main image (Bazzite + Umbriel)
+    #   just build atomix-cosmic  -> COSMIC side option
+    BASE_IMAGE="$(cat "build_files/images/${target_image}.base")"
     BUILD_ARGS=(
-        "--build-arg" "VARIANT=${VARIANT}"
+        "--build-arg" "IMAGE=${target_image}"
         "--build-arg" "BASE_IMAGE=${BASE_IMAGE}"
         "--build-arg" "FEDORA_VERSION=$(bash build_files/fedora-version.sh "${BASE_IMAGE}")"
     )

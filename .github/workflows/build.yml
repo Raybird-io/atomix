@@ -25,17 +25,13 @@ jobs:
     name: Build and push ${{ matrix.image }}
     runs-on: ubuntu-26.04
 
-    # atomix: one job per image. Add a line here to add another image.
+    # atomix: one job per image. Each name matches build_files/images/<name>.sh
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - variant: cosmic
-            image: atomix
-          - variant: umbriel
-            image: atomix-umbriel
-    env:
-      VARIANT: ${{ matrix.variant }}
+        image:
+          - atomix          # MAIN: Bazzite + Umbriel
+          - atomix-cosmic   # SIDE OPTION: COSMIC
 
     permissions:
       contents: read

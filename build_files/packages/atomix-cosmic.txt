@@ -1,4 +1,4 @@
-# atomix (COSMIC) only. Bazzite already ships these.
+# SIDE OPTION: atomix-cosmic only. Bazzite already ships these.
 
 # Gaming
 steam

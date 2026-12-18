@@ -1,8 +1,8 @@
 #!/bin/bash
-# Steps shared by every image. Image-specific steps: variants/<variant>.sh
+# Steps for EVERY image. Per-image steps: images/<image>.sh
 set -ouex pipefail
 
-VARIANT="${1:?usage: build.sh <variant>}"
+IMAGE="${1:?usage: build.sh <image>}"   # atomix or atomix-cosmic
 FEDORA="$(rpm -E %fedora)"
 
 # Installs every package listed in a file (# = comment)
@@ -20,10 +20,10 @@ curl -fsSLo /etc/yum.repos.d/lact.repo \
   "https://copr.fedorainfracloud.org/coprs/ilyaz/LACT/repo/fedora-${FEDORA}/ilyaz-LACT-fedora-${FEDORA}.repo"
 
 # Image-specific steps
-source "/ctx/build_files/variants/${VARIANT}.sh"
+source "/ctx/build_files/images/${IMAGE}.sh"
 
 # Shared packages
-install_list /ctx/build_files/packages/common.txt
+install_list /ctx/build_files/packages/all-images.txt
 
 # Penguin Mail, from its own repo (removed after install)
 curl -fsSL https://c9dev.github.io/penguin-mail/rpm/penguin-mail.repo \

@@ -1,5 +1,6 @@
 #!/bin/bash
-# atomix-umbriel: Bazzite GNOME + Umbriel + Dux Shell. Sourced by build.sh.
+# MAIN IMAGE: atomix = Bazzite GNOME + Umbriel + Dux Shell.
+# Sourced by build.sh.
 # Bazzite brings its own codecs, Steam and updater (uupd).
 
 # Dux Shell (DMS) + apps, from Dux Labs' COPRs.

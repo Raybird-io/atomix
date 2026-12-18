@@ -4,7 +4,7 @@
 set -uo pipefail
 
 FALLBACK=45
-IMAGE="${1:-quay.io/fedora-ostree-desktops/cosmic-atomic}"
+IMAGE="${1:-ghcr.io/ublue-os/bazzite-gnome}"
 log() { echo "fedora-version: $*" >&2; }
 
 # Bazzite picks its own Fedora version

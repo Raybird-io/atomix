@@ -1,5 +1,6 @@
 #!/bin/bash
-# atomix: Fedora COSMIC Atomic. Sourced by build.sh.
+# SIDE OPTION: atomix-cosmic = Fedora COSMIC Atomic. Not the main image.
+# Sourced by build.sh.
 
 # RPM Fusion
 dnf5 install -y \
@@ -10,7 +11,7 @@ dnf5 install -y \
 dnf5 swap -y ffmpeg-free ffmpeg --allowerasing
 dnf5 install -y mesa-va-drivers-freeworld
 
-install_list /ctx/build_files/packages/cosmic.txt
+install_list /ctx/build_files/packages/atomix-cosmic.txt
 
 # Auto-updates: download in the background, apply on next reboot
 sed -i 's/^#\?AutomaticUpdatePolicy=.*/AutomaticUpdatePolicy=stage/' /etc/rpm-ostreed.conf

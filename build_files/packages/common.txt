@@ -1,0 +1,19 @@
+# Installed in EVERY Atomix image. One package per line, # = comment.
+
+# Gaming
+steam
+gamescope
+mangohud
+gamemode
+steam-devices
+
+# GPU tuning (undervolting)
+lact
+
+# Apps
+code
+firefox
+discord
+
+# Tools
+distrobox

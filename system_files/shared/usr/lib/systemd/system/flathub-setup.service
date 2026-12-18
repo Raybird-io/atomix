@@ -1,0 +1,13 @@
+[Unit]
+Description=Add the Flathub app store (once)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/var/lib/flathub-setup-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+ExecStart=/usr/bin/touch /var/lib/flathub-setup-done
+
+[Install]
+WantedBy=multi-user.target

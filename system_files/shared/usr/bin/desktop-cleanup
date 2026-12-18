@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# desktop-cleanup: remove leftover settings from a desktop/shell you no longer use.
+#
+# Usage:
+#   desktop-cleanup --from gnome            # dry run: only shows what would be removed
+#   desktop-cleanup --from gnome --apply    # backs up, then removes
+#   desktop-cleanup --from cosmic --path ~/.config/extra-thing --apply
+#
+# Known desktops: gnome, cosmic, umbriel (incl. Dux Shell), noctalia, niri, hyprland, sway, xfce, kde
+# For anything else, pass its folders with --path.
+set -euo pipefail
+
+APPLY=0; FROM=""; EXTRA=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --apply) APPLY=1 ;;
+    --from)  FROM="${2,,}"; shift ;;
+    --path)  EXTRA+=("$2"); shift ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+[[ -z "$FROM" && ${#EXTRA[@]} -eq 0 ]] && { echo "Use --from <desktop> and/or --path <folder>. See --help." >&2; exit 1; }
+
+C="$HOME/.config"; S="$HOME/.local/share"; ST="$HOME/.local/state"; K="$HOME/.cache"
+PATTERNS=(); DCONF_PATHS=(); AUTOSTART_TAG=""; PROC=""
+
+case "$FROM" in
+  gnome)
+    PATTERNS=("$C/gnome-*" "$C/nautilus" "$S/gnome-shell" "$S/gnome-settings-daemon"
+              "$S/nautilus" "$K/gnome-*" "$K/nautilus" "$K/tracker3")
+    # Only shell/window-manager settings; /org/gnome/desktop/interface is kept
+    # because GTK apps on other desktops read fonts and themes from it.
+    DCONF_PATHS=("/org/gnome/shell/" "/org/gnome/mutter/" "/org/gnome/nautilus/")
+    AUTOSTART_TAG="GNOME"; PROC="gnome-shell" ;;
+  cosmic)
+    PATTERNS=("$C/cosmic" "$C/cosmic-*" "$ST/cosmic" "$ST/cosmic-*" "$K/cosmic*")
+    AUTOSTART_TAG="COSMIC"; PROC="cosmic-comp" ;;
+  noctalia)
+    PATTERNS=("$C/noctalia" "$K/noctalia" "$S/noctalia" "$ST/noctalia")
+    PROC="noctalia" ;;
+  niri)
+    PATTERNS=("$C/niri")
+    PROC="niri" ;;
+  umbriel)
+    # Umbriel + Dux Shell (DMS). Your own Umbriel config in ~/.config/umbriel
+    # is included, so check the dry run before adding --apply.
+    PATTERNS=("$C/umbriel" "$ST/umbriel" "$K/umbriel" "$S/umbriel"
+              "$C/DankMaterialShell" "$ST/DankMaterialShell" "$K/DankMaterialShell")
+    PROC="umbriel" ;;
+  hyprland)
+    PATTERNS=("$C/hypr" "$K/hyprland" "$ST/hyprland" "$S/hyprland")
+    PROC="Hyprland" ;;
+  sway)
+    PATTERNS=("$C/sway")
+    PROC="sway" ;;
+  xfce)
+    PATTERNS=("$C/xfce4" "$K/xfce4" "$S/xfce4")
+    AUTOSTART_TAG="XFCE"; PROC="xfce4-session" ;;
+  kde)
+    PATTERNS=("$C/plasma*" "$C/kde*" "$C/kwin*" "$C/kscreen*" "$C/kglobal*" "$C/baloo*"
+              "$C/dolphin*" "$C/konsole*" "$C/krunner*" "$C/ksmserver*" "$C/kactivitymanagerd*"
+              "$S/plasma*" "$S/kscreen" "$S/baloo" "$S/kactivitymanagerd" "$S/dolphin"
+              "$S/konsole" "$K/plasma*" "$K/ksycoca*" "$K/kwin*")
+    AUTOSTART_TAG="KDE"; PROC="plasmashell" ;;
+  "") ;;
+  *) echo "Unknown desktop '$FROM'. Use --path for its folders." >&2; exit 1 ;;
+esac
+
+# Refuse to clean the desktop you're running right now
+if [[ -n "$PROC" ]] && pgrep -u "$USER" -x "$PROC" >/dev/null 2>&1; then
+  echo "$FROM is running right now. Log into another desktop first." >&2
+  exit 1
+fi
+
+shopt -s nullglob
+FOUND=()
+for p in "${PATTERNS[@]}" "${EXTRA[@]}"; do
+  p="${p/#\~/$HOME}"
+  for f in $p; do [[ -e "$f" ]] && FOUND+=("$f"); done
+done
+if [[ -n "$AUTOSTART_TAG" ]]; then
+  for f in "$C"/autostart/*.desktop; do
+    grep -qiE "^OnlyShowIn=.*${AUTOSTART_TAG}" "$f" && FOUND+=("$f")
+  done
+fi
+
+# Safety: never touch these
+for f in "${FOUND[@]}"; do
+  case "$f" in
+    "$S/Steam"*|"$C/mimeapps.list"|"$C/gtk-"*|"$C/fontconfig"*|"$HOME"|"$C"|"$S"|"$K"|"$ST")
+      echo "Refusing to remove protected path: $f" >&2; exit 1 ;;
+  esac
+done
+
+if [[ ${#FOUND[@]} -eq 0 ]]; then
+  echo "No leftover files found."
+else
+  echo "Leftover files:"; printf '  %s\n' "${FOUND[@]}"
+fi
+
+DCONF_HAS=()
+if [[ ${#DCONF_PATHS[@]} -gt 0 ]] && command -v dconf >/dev/null; then
+  for d in "${DCONF_PATHS[@]}"; do
+    [[ -n "$(dconf dump "$d" 2>/dev/null)" ]] && DCONF_HAS+=("$d")
+  done
+  [[ ${#DCONF_HAS[@]} -gt 0 ]] && { echo "Leftover settings (dconf):"; printf '  %s\n' "${DCONF_HAS[@]}"; }
+fi
+
+if [[ $APPLY -eq 1 && ( ${#FOUND[@]} -gt 0 || ${#DCONF_HAS[@]} -gt 0 ) ]]; then
+  STAMP="$(date +%Y%m%d-%H%M%S)"
+  BACKUP_DIR="$HOME/desktop-cleanup-backup-${FROM:-custom}-$STAMP"
+  mkdir -p "$BACKUP_DIR"
+  if [[ ${#FOUND[@]} -gt 0 ]]; then
+    tar -czPf "$BACKUP_DIR/files.tar.gz" "${FOUND[@]}" || { echo "Backup failed, nothing removed." >&2; exit 1; }
+  fi
+  for d in "${DCONF_HAS[@]}"; do
+    dconf dump "$d" > "$BACKUP_DIR/dconf$(echo "$d" | tr '/' '_').ini"
+  done
+  echo "Backup saved in: $BACKUP_DIR"
+  [[ ${#FOUND[@]} -gt 0 ]] && rm -rf -- "${FOUND[@]}"
+  for d in "${DCONF_HAS[@]}"; do dconf reset -f "$d"; done
+  echo "Cleaned up."
+fi
+
+if command -v flatpak >/dev/null; then
+  if [[ $APPLY -eq 1 ]]; then flatpak uninstall --unused -y || true
+  else echo; echo "Unused Flatpak runtimes would also be removed."; fi
+fi
+
+if command -v ostree >/dev/null && [[ -n "$FROM" ]]; then
+  echo; echo "Changed system config mentioning $FROM (review by hand, nothing changed):"
+  ostree admin config-diff 2>/dev/null | grep -i "$FROM" || echo "  none"
+fi
+
+[[ $APPLY -eq 0 ]] && echo && echo "Dry run only. Add --apply to back up and remove."
+exit 0

@@ -1,0 +1,3 @@
+# Extra packages for the COSMIC image only (atomix).
+# Fedora COSMIC Atomic already ships the desktop, greeter, portals and keyring,
+# so this is empty for now. Add one package per line.

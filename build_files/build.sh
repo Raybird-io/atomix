@@ -63,7 +63,7 @@ rm -f /etc/yum.repos.d/penguin-mail.repo
 mkdir -p /nix
 
 # Shared services
-systemctl enable lactd.service podman.socket flatpak-auto-update.timer flathub-setup.service
+systemctl enable lactd.service podman.socket flatpak-auto-update.timer flathub-setup.service atomix-flatpaks.service
 
 # Auto-updates: download in background, apply on next reboot
 if ! systemctl list-unit-files | grep -q '^uupd'; then

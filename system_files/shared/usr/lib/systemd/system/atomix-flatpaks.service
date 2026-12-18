@@ -1,0 +1,11 @@
+[Unit]
+Description=Install Atomix's Flatpak apps (from /usr/share/atomix/flatpaks.txt)
+Wants=network-online.target
+After=network-online.target flathub-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/libexec/atomix-flatpaks
+
+[Install]
+WantedBy=multi-user.target

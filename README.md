@@ -41,6 +41,7 @@ Your home folder is the same on both, so you can switch between them anytime.
 - `etc/udev/rules.d/70-zmk-keyboard.rules`: lets you set up your ZMK keyboard without sudo
 - `usr/lib/systemd/system/flatpak-auto-update.*`: daily Flatpak updates
 - `usr/lib/systemd/system/flathub-setup.service`: adds Flathub on first boot
+- `usr/share/atomix/flatpaks.txt` + `atomix-flatpaks.service`: Flatpak apps installed automatically at boot (Discord)
 - `usr/bin/desktop-cleanup`: removes leftovers after switching desktops
 
 `system_files/umbriel/` contains your Umbriel setup from the Bazzite repo,
@@ -101,6 +102,8 @@ Back to Bazzite anytime: `sudo bootc switch ghcr.io/raybird-io/bazzite:latest`, 
 - **Undo a bad update:** pick the previous boot entry, or `sudo bootc rollback`.
 - **Add a package:** add a line to `packages/common.txt` (both images) or to
   `cosmic.txt` / `umbriel.txt`, commit, push.
+- **Add a Flatpak app:** add its Flathub ID to `system_files/shared/usr/share/atomix/flatpaks.txt`.
+  Use this for apps whose RPM installs into `/opt` (like Discord), because those fail in an image build.
 - **Build one image locally:** `VARIANT=umbriel just build` (default is `cosmic`).
 - **Add a third image:** add `build_files/variants/<name>.base`, `<name>.sh`,
   `packages/<name>.txt`, `system_files/<name>/`, and one entry in the matrix in

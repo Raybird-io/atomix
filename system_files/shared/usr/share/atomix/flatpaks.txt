@@ -1,0 +1,4 @@
+# Flatpak apps installed automatically from Flathub on every Atomix image.
+# One app ID per line, # = comment. Missing apps are installed at boot;
+# removing a line does NOT uninstall the app.
+com.discordapp.Discord

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Installs any app from /usr/share/atomix/flatpaks.txt that isn't installed yet.
+# Run at boot by atomix-flatpaks.service.
+set -u
+LIST=/usr/share/atomix/flatpaks.txt
+grep -vE '^\s*(#|$)' "$LIST" | while read -r app; do
+  flatpak info --system "$app" >/dev/null 2>&1 && continue
+  echo "Installing $app"
+  flatpak install --system --noninteractive -y flathub "$app" || echo "Failed: $app (will retry next boot)"
+done

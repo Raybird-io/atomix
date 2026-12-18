@@ -13,7 +13,6 @@ lact
 # Apps
 code
 firefox
-discord
 
 # Tools
 distrobox

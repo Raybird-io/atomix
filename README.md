@@ -1,4 +1,10 @@
+<div align="center">
+
+<img src="assets/atomix-logo.svg" alt="Atomix logo" width="160">
+
 # atomix
+
+</div>
 
 One repo, two Fedora Atomic images, rebuilt daily by GitHub. Your PC picks up
 the new image on the next reboot.

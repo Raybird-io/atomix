@@ -16,7 +16,7 @@ files = [
   "keybinds.toml",
 ]
 
-# Written by the umbriel-monitors helper (/usr/libexec/umbriel-monitors)
+# Written by /usr/libexec/umbriel-helpers
 [include.optional]
 files = [
      "~/.local/state/umbriel/monitors.toml",

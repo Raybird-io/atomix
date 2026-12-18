@@ -1,2 +1,3 @@
-# Unlocks AMD GPU clock/voltage control (needed for undervolting in LACT)
-kargs = ["amdgpu.ppfeaturemask=0xffffffff"]
+# Unlocks AMD GPU clock/voltage control for LACT (undervolting).
+# 0xfff7ffff: all features on except bit 19, the widely used stable value.
+kargs = ["amdgpu.ppfeaturemask=0xfff7ffff"]

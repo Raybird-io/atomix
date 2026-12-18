@@ -1,11 +1,7 @@
-# Atomix: one repo, two images. `just build` passes these in:
-#   VARIANT         cosmic (image "atomix") or umbriel (image "atomix-umbriel")
-#   BASE_IMAGE      from build_files/variants/<variant>.base
-#   FEDORA_VERSION  newest stable Fedora, from build_files/fedora-version.sh
-# The defaults below are only used if you build without `just build`.
-# These must stay above the first FROM.
-ARG FEDORA_VERSION=45
-ARG BASE_IMAGE=quay.io/fedora-ostree-desktops/cosmic-atomic
+# Atomix. `just build` passes in:
+#   VARIANT     which image to build (umbridux)
+#   BASE_IMAGE  from the BASE_IMAGE line in build_files/<variant>.sh
+ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite-gnome:stable
 
 # Build files (not part of the final OS)
 FROM scratch AS ctx
@@ -13,8 +9,8 @@ COPY build_files /build_files
 COPY system_files /system_files
 
 # Base OS
-FROM ${BASE_IMAGE}:${FEDORA_VERSION}
-ARG VARIANT=cosmic
+FROM ${BASE_IMAGE}
+ARG VARIANT=umbridux
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \

@@ -98,7 +98,14 @@ build $target_image=image_name $tag=default_tag:
 
     set -euox pipefail
 
-    BUILD_ARGS=("--build-arg" "FEDORA_VERSION=$(bash build_files/fedora-version.sh)")
+    # atomix: which image to build (default umbridux).
+    # Its base image is the BASE_IMAGE line in build_files/<variant>.sh.
+    VARIANT="${VARIANT:-umbridux}"
+    BASE_IMAGE="$(sed -n 's/^BASE_IMAGE="\(.*\)"/\1/p' "build_files/${VARIANT}.sh")"
+    BUILD_ARGS=(
+        "--build-arg" "VARIANT=${VARIANT}"
+        "--build-arg" "BASE_IMAGE=${BASE_IMAGE}"
+    )
     LABELS=()
     if [[ -z "$(git status -s)" ]]; then
         GIT_SHA=$(git rev-parse --short HEAD)

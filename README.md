@@ -6,127 +6,93 @@
 
 </div>
 
-One repo, two Fedora Atomic images, rebuilt daily by GitHub. Your PC picks up
-the new image on the next reboot.
+> [!WARNING]
+> **Personal image.** Built for one specific setup (AMD GPU, gaming, development)
+> and changed whenever that setup does. Not a supported distribution: no support,
+> no stability guarantees, and issues or requests may go unanswered. Feel free to
+> read or fork it, but use it at your own risk.
 
-| Image | Desktop | Base |
-|---|---|---|
-| `ghcr.io/raybird-io/atomix` | COSMIC (with COSMIC's own greeter, portals and keyring) | Fedora COSMIC Atomic |
-| `ghcr.io/raybird-io/atomix-umbriel` | Umbriel + Dux Shell, Dux Greeter, oo7 keyring | Fedora bootc (no desktop) |
+Bazzite with the Umbriel compositor and Dux Shell (UmbriDux), rebuilt daily by
+GitHub Actions. Updates apply on the next reboot.
 
-Both share the same gaming setup, apps, kernel arguments, LACT and auto-updates.
-Your home folder is the same on both, so you can switch between them anytime.
+```
+ghcr.io/raybird-io/atomix-umbridux    base: ghcr.io/ublue-os/bazzite-gnome:stable
+```
 
-## Files
+On top of Bazzite it adds Umbriel, Dux Shell and Dux Greeter, the oo7 keyring,
+LACT, Penguin Mail, and kernel arguments for GPU undervolting and Easy Anti-Cheat.
 
-| File | What it does |
-|---|---|
-| `build_files/packages/common.txt` | **Packages for both images.** Add a line here in most cases |
-| `build_files/packages/cosmic.txt` | Packages for the COSMIC image only |
-| `build_files/packages/umbriel.txt` | Packages for the Umbriel image only (desktop basics from Fedora) |
-| `build_files/build.sh` | Shared setup: repos, codecs, Penguin Mail, services, auto-updates |
-| `build_files/variants/<name>.sh` | Desktop setup for one image (Umbriel: COPRs, Terra, greeter, services) |
-| `build_files/variants/<name>.base` | The base image for that variant |
-| `build_files/fedora-version.sh` | Finds the newest stable Fedora release for each build |
-| `system_files/shared/` | Files copied into both images |
-| `system_files/cosmic/`, `system_files/umbriel/` | Files copied into one image only |
-| `Containerfile` | Builds one image from `VARIANT`, `BASE_IMAGE` and `FEDORA_VERSION` |
-| `Justfile` | Template's recipes; `build` reads `VARIANT` (default `cosmic`) |
-| `.github/workflows/build.yml` | Builds both images, one job each |
+## Layout
 
-`system_files/shared/` contains:
-- `etc/yum.repos.d/vscode.repo`: the VS Code repo
-- `usr/lib/bootc/kargs.d/10-amdgpu-overdrive.toml`: unlocks GPU undervolting
-- `usr/lib/bootc/kargs.d/10-eac.toml`: IOMMU settings for Easy Anti-Cheat v2 (Fortnite)
-- `etc/udev/rules.d/70-zmk-keyboard.rules`: lets you set up your ZMK keyboard without sudo
-- `usr/lib/systemd/system/flatpak-auto-update.*`: daily Flatpak updates
-- `usr/lib/systemd/system/flathub-setup.service`: adds Flathub on first boot
-- `usr/share/atomix/flatpaks.txt` + `atomix-flatpaks.service`: Flatpak apps installed automatically at boot (Discord)
+```
+build_files/
+  build.sh        shared steps for every Atomix image, then runs <image>.sh
+  umbridux.sh     UmbriDux: base image, greetd, portals, oo7 keyring, Dux Shell, Umbriel
+system_files/     copied into the image as-is (paths match the real system)
+  shared/         every image
+  umbridux/       UmbriDux only
+```
+
+**`system_files/shared/`**
+- `usr/lib/bootc/kargs.d/`: GPU undervolting (`10-amdgpu-overdrive`) and Easy Anti-Cheat v2 (`10-eac`)
+- `etc/udev/rules.d/70-zmk-keyboard.rules`: ZMK keyboard setup without sudo
+- `usr/share/atomix/flatpaks.txt`: Flatpak apps installed at boot
 - `usr/bin/desktop-cleanup`: removes leftovers after switching desktops
 
-`system_files/umbriel/` contains your Umbriel setup from the Bazzite repo,
-unchanged: `etc/xdg/umbriel/` (config, keybinds, rules), the portal config,
-the two helper scripts in `usr/libexec/` and their user services. It also has
-the login screen setup (`etc/greetd/config.toml` plus the `greeter` user).
+**`system_files/umbridux/`**
+- `etc/xdg/umbriel/`: Umbriel config, keybinds, window rules
+- `etc/xdg-desktop-portal/umbriel-portals.conf`: which portal handles what (Dux Files, oo7)
+- `etc/greetd/config.toml` + `dms-greeter.conf` files: the login screen
+- `usr/libexec/umbriel-helpers` + its user service: monitor setup and resize-on-move
 
-## One-time setup
+## Common changes
 
-1. Signing key (on Bazzite: `brew install cosign` first):
-   ```bash
-   COSIGN_PASSWORD="" cosign generate-key-pair
-   ```
-   Commit `cosign.pub`. Add the contents of `cosign.key` as repo secret
-   `SIGNING_SECRET` (Settings → Secrets and variables → Actions).
-   **Never commit `cosign.key`.**
-2. **Actions** tab → enable workflows → push. The first build takes about 15–30 minutes per image.
-3. After the first build, check both packages under your GitHub profile → **Packages**. If one is private, open it → **Package settings** → make it public, or your PC can't download it.
+- **Add a package:** add it to `umbridux.sh`, or to `build.sh` if every future image should have it.
+- **Add a Flatpak app:** add its Flathub ID to `system_files/shared/usr/share/atomix/flatpaks.txt`.
+- **Command-line tools and VS Code:** use Homebrew (`brew`), which Bazzite includes.
+- **Build locally:** `just build`.
 
-## Switch your PC to an image
+## Adding another image later
+
+For example Umbriel with Noctalia instead of Dux Shell:
+1. Add `build_files/noctalia.sh` (start it with a `BASE_IMAGE="..."` line).
+2. Add `system_files/noctalia/` for its files.
+3. Add it to the matrix in `.github/workflows/build.yml` (an example is commented there).
+
+It gets everything in `build.sh` and `system_files/shared/` automatically.
+Build it locally with `VARIANT=noctalia just build atomix-noctalia`.
+
+## Switching to Atomix
 
 ```bash
 sudo ostree admin pin 0     # keep the current system as a fallback
-sudo bootc switch ghcr.io/raybird-io/atomix:latest          # COSMIC
-# or
-sudo bootc switch ghcr.io/raybird-io/atomix-umbriel:latest  # Umbriel
+sudo bootc switch ghcr.io/raybird-io/atomix-umbridux:latest
 systemctl reboot
 ```
 
-Switching between COSMIC and Umbriel later is the same command.
+To go back: pick the pinned entry in the boot menu, or `sudo bootc rollback`.
 
-After the first switch from Bazzite:
-- `rpm-ostree kargs` → check that `amdgpu.ppfeaturemask=0xffffffff` is there.
-  If not: `sudo rpm-ostree kargs --append-if-missing=amdgpu.ppfeaturemask=0xffffffff` and reboot.
-- Open **LACT** and set your undervolt again (settings don't carry over from Bazzite).
-- Clean up leftovers from desktops you no longer use, e.g. `desktop-cleanup --from gnome`.
-  Each run is a dry run first; add `--apply` when the list looks right.
+First boot:
+- Run `dms greeter sync` once to copy the DMS theme and wallpaper to the login screen.
+- A `~/.config/umbriel/` folder overrides the image's Umbriel config; move it away to use the image's.
+- If the login screen doesn't start: Ctrl+Alt+F3, log in, `dms-greeter install --yes`, reboot.
+- `rpm-ostree kargs` should list `amdgpu.ppfeaturemask=0xfff7ffff`; open **LACT** to check the GPU settings.
 
-### Umbriel image: first boot
+## Good to know
 
-- The login screen is Dux Greeter, already set up. Run `dms greeter sync` once
-  to copy your DMS theme and wallpaper to it.
-- If `~/.config/umbriel/` exists, Umbriel uses it **instead of** the config in the
-  image. Move it away: `mv ~/.config/umbriel ~/.config/umbriel.old`
-- If the login screen doesn't start: Ctrl+Alt+F3, log in, and run
-  `dms-greeter install --yes`, then reboot.
+- **Where packages come from:** Bazzite first, then Terra (switched off, used only
+  with `--enablerepo=terra`). COPRs only when there's no other source: Dux Shell
+  and its apps come from Dux Labs' COPRs.
+- **Bazzite stays intact:** gaming kernel, Steam, `ujust`, `uupd` (image and Flatpak
+  updates), Homebrew. GNOME stays as a fallback session; greetd replaces GDM.
+- **Umbriel** only has nightly builds, so a change upstream can break the helper script until it's updated.
+- **niri** is only there to draw the login screen (dms-greeter doesn't support Umbriel yet).
+- **Failed build:** open the job in the **Actions** tab; the installed system stays on the
+  last good image. `No match for argument: X` means package `X` doesn't exist.
 
-Back to Bazzite anytime: `sudo bootc switch ghcr.io/raybird-io/bazzite:latest`, then reboot.
+## Setting up a fork
 
-## Everyday
-
-- **Updates:** automatic, applied on reboot. Flatpaks update daily.
-- **New Fedora releases:** automatic. Each build picks the newest stable Fedora
-  that has the image's base, so when Fedora 46 ships, the next nightly build moves
-  you to it. If a repo (RPM Fusion, a COPR, Terra) isn't ready yet, that build fails
-  and your PC stays on the last good image until it is.
-- **Status:** `sudo bootc status`
-- **Undo a bad update:** pick the previous boot entry, or `sudo bootc rollback`.
-- **Add a package:** add a line to `packages/common.txt` (both images) or to
-  `cosmic.txt` / `umbriel.txt`, commit, push.
-- **Add a Flatpak app:** add its Flathub ID to `system_files/shared/usr/share/atomix/flatpaks.txt`.
-  Use this for apps whose RPM installs into `/opt` (like Discord), because those fail in an image build.
-- **Build one image locally:** `VARIANT=umbriel just build` (default is `cosmic`).
-- **Add a third image:** add `build_files/variants/<name>.base`, `<name>.sh`,
-  `packages/<name>.txt`, `system_files/<name>/`, and one entry in the matrix in
-  `.github/workflows/build.yml`.
-
-## If a build fails
-
-Open the failed job in the **Actions** tab (each image has its own job, so one can
-fail while the other works).
-- `manifest unknown` → the base image for that Fedora version is missing. The log
-  shows which version `fedora-version.sh` picked.
-- `No match for argument: X` → package `X` doesn't exist; check the name.
-- Anything else → copy the red lines and ask.
-
-A `freeworld skipped` or `ffmpeg skipped` warning is fine; it retries on the next build.
-
-## Things to know (Umbriel image)
-
-- **Umbriel only has nightly builds.** If a nightly changes one of its commands, a
-  helper script may stop working until it's updated.
-- **Terra** is added during the build for `umbriel-nightly` only (Bazzite had it
-  built in), then switched off.
-- **niri** is only there to draw the login screen. It shows up as a session at
-  login, but you don't need it.
-- **Bazzite extras you don't get on either image:** Bazzite's gaming kernel,
-  `ujust`, `uupd`, and its preinstalled tweaks. Both images use Fedora's signed kernel.
+1. `COSIGN_PASSWORD="" cosign generate-key-pair`, commit `cosign.pub`, and add the
+   contents of `cosign.key` as repo secret `SIGNING_SECRET`. **Never commit `cosign.key`.**
+2. **Actions** tab → enable workflows → push. First build: about 15–30 minutes.
+3. Under **Packages**, make the image public so it can be pulled without logging in.

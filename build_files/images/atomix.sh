@@ -12,6 +12,7 @@ dnf5 -y install \
     dms \
     dux-greeter \
     niri \
+    dux-icons \
     dux-files \
     dux-search \
     dux-calendar \

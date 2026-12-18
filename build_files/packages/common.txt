@@ -1,0 +1,4 @@
+# Every image. Flatpak apps (e.g. Discord): system_files/usr/share/atomix/flatpaks.txt
+
+lact
+code

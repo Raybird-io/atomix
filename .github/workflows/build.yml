@@ -30,11 +30,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - variant: umbridux
-            image: atomix-umbridux
-          # Another image later, e.g.:
-          # - variant: noctalia
-          #   image: atomix-noctalia
+          - variant: cosmic
+            image: atomix
+          - variant: umbriel
+            image: atomix-umbriel
     env:
       VARIANT: ${{ matrix.variant }}
 

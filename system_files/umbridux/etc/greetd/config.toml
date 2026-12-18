@@ -1,9 +1,0 @@
-# Login screen: Dux Greeter, drawn by niri (the greeter can't run on Umbriel yet).
-# Run once after first boot to copy your DMS theme and wallpaper to it:
-#   dms greeter sync
-[terminal]
-vt = 1
-
-[default_session]
-command = "dms-greeter --command niri --cache-dir /var/cache/dms-greeter"
-user = "greeter"

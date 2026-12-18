@@ -1,0 +1,12 @@
+# atomix (COSMIC) only. Bazzite already ships these.
+
+# Gaming
+steam
+gamescope
+mangohud
+gamemode
+steam-devices
+
+# Apps
+firefox
+distrobox

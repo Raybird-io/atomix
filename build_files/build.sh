@@ -1,18 +1,31 @@
 #!/bin/bash
-# Atomix build: shared setup for every image, then build_files/<variant>.sh.
-# Usage: build.sh <variant>   (umbridux)
+# Steps shared by every image. Image-specific steps: variants/<variant>.sh
 set -ouex pipefail
+
 VARIANT="${1:?usage: build.sh <variant>}"
+FEDORA="$(rpm -E %fedora)"
 
-### Shared files (system_files/shared/ -> /)
-cp -avf /ctx/system_files/shared/. /
+# Installs every package listed in a file (# = comment)
+install_list() {
+  grep -vE '^\s*(#|$)' "$1" | xargs --no-run-if-empty dnf5 install -y
+}
 
-### Shared apps
-# LACT: GPU undervolting and fan curves (Terra, switched off by default on Bazzite)
-dnf5 install -y --enablerepo=terra lact
+# Files for every image (system_files/ mirrors /)
+cp -avf /ctx/system_files/. /
+chmod +x /usr/bin/desktop-cleanup
 
-# Penguin Mail, native RPM so it can launch Claude Code and MCP servers.
-# Repo removed after; updates come with the daily image rebuild.
+# Repos: VS Code, LACT
+rpm --import https://packages.microsoft.com/keys/microsoft.asc
+curl -fsSLo /etc/yum.repos.d/lact.repo \
+  "https://copr.fedorainfracloud.org/coprs/ilyaz/LACT/repo/fedora-${FEDORA}/ilyaz-LACT-fedora-${FEDORA}.repo"
+
+# Image-specific steps
+source "/ctx/build_files/variants/${VARIANT}.sh"
+
+# Shared packages
+install_list /ctx/build_files/packages/common.txt
+
+# Penguin Mail, from its own repo (removed after install)
 curl -fsSL https://c9dev.github.io/penguin-mail/rpm/penguin-mail.repo \
   -o /etc/yum.repos.d/penguin-mail.repo
 dnf5 install -y penguin-mail
@@ -21,13 +34,7 @@ rm -f /etc/yum.repos.d/penguin-mail.repo
 # Mount point for Nix (store lives in /var/home/nix)
 mkdir -p /nix
 
-### Shared services
-# lactd: applies GPU settings at boot
-# atomix-flatpaks: installs the apps in /usr/share/atomix/flatpaks.txt
-systemctl enable lactd.service podman.socket atomix-flatpaks.service
-
-### Image-specific setup, then its files (copied last so they win)
-source "/ctx/build_files/${VARIANT}.sh"
-cp -avf "/ctx/system_files/${VARIANT}/." /
+# Services
+systemctl enable lactd.service podman.socket flathub-setup.service atomix-flatpaks.service
 
 dnf5 clean all
